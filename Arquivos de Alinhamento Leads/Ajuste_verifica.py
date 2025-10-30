@@ -14,32 +14,32 @@ from PyQt5.QtCore import Qt
 # ---------- Eletrodos de fallback (mm) ----------
 LEADS_AUTOMATICO_MM = np.array(
     [
-        [25455.1, -24790.8, 128147.5],  # V1
-        [63604.6, -25589.5, 121263.0],  # V2
-        [93223.7, -26570.4, 104170.7],  # V3
-        [119019.3, -25818.6, 84240.7],  # V4
-        [189466.4, 21790.6, 88558.1],  # V5
-        [221677.3, 89290.6, 95483.6],  # V6
-        [193603.4, 76137.2, 274150.0],  # LA
-        [176445.3, 18737.4, -107207.8],  # LL
-        [-77499.5, 2171.4, -98577.8],  # RL
-        [-99483.4, 73894.1, 274536.3],  # RA
+        [   -2724.9,  -13635.2,  115236.2],   # V1
+        [   35758.3,  -17506.0,  109380.6],   # V2
+        [   65534.3,  -25372.1,   94108.2],   # V3
+        [   92182.8,  -30813.4,   75105.7],   # V4
+        [  172997.8,   14238.0,   69159.4],   # V5
+        [  197198.1,   94954.6,   60825.7],   # V6
+        [  161547.8,  105196.9,  241565.1],   # LA
+        [  155394.0,  -17667.6, -116896.8],   # LL
+        [-100971.0,  -21972.1, -106951.3],   # RL
+        [-125576.7,  102529.6,  244085.2],   # RA
     ], dtype=np.float64
 )
 
 # Se quiser, substitua esse fallback pelos seus pontos manuais
 LEADS_REAL_MM = np.array(
     [
-        [ 28550.,  -25192., 121103.],  # V1
-        [ 73790.,  -25372., 121963.],  # V2
-        [104110.,  -25512., 103413.],  # V3
-        [131180.,  -20092.,  84203.],  # V4
-        [219310.,   80358.,  86233.],  # V5
-        [248180.,  118848.,  89693.],  # V6
-        [236530.,   67408., 179573.],  # LA
-        [186530.,   67408.,-420427.],  # LL
-        [ -88390.,   67408.,-420427.], # RL
-        [-138390.,   67408., 179573.], # RA
+        [   4568.4,  -24349.0,   85599.6],   # V1
+        [  57448.4,  -27479.0,   88949.6],   # V2
+        [  91858.4,  -29779.0,   75569.6],   # V3
+        [ 114768.4,  -27529.0,   60219.6],   # V4
+        [ 206298.4,   56161.0,   56519.6],  # V5
+        [ 210978.4,   92251.0,   57799.6],  # V6
+        [ 198358.4,   50491.0,  164249.6],  # LA
+        [ 148358.4,   50491.0, -435750.4],  # LL
+        [ -85661.6,   50491.0, -435750.4],  # RL
+        [-135661.6,   50491.0,  164249.6],  # RA
     ], dtype=np.float64
 )
 
@@ -70,8 +70,8 @@ def load_electrodes_mm(path_txt: str | None, fallback_mm: np.ndarray) -> np.ndar
 class JanelaControle(QWidget):
     def __init__(
         self,
-        path_alg="Coração .Alg/Patient_1.alg",
-        path_coracao_movel="Segmentações/Segmentação Original/coração Abhi.vtp",
+        path_alg="Coração .Alg/Patient_2.alg",
+        path_coracao_movel="Segmentações/Segmentação Original/Corao Abhi.vtp",
         path_torso="Segmentações/Segmentação Original/torso.vtp",
         # Novos caminhos opcionais:
         path_eletrodos_manual_txt=None,   # .txt (mm) MANUAL
@@ -275,8 +275,8 @@ class JanelaControle(QWidget):
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     janela = JanelaControle(
-        path_alg="Coração .Alg/Patient_1.alg",
-        path_coracao_movel="Segmentações/Segmentação Original/coração Abhi.vtp",
+        path_alg="Coração .Alg/Patient_2.alg",
+        path_coracao_movel="Segmentações/Segmentação Original/Corao Abhi.vtp",
         path_torso="Segmentações/Segmentação Original/torso.vtp",
         # Preencha estes dois se tiver os arquivos .txt (em mm):
         path_eletrodos_manual_txt=None,    # ex: "leads_man.txt"
