@@ -14,32 +14,24 @@ from PyQt5.QtCore import Qt
 # ---------- Eletrodos de fallback (mm) ----------
 LEADS_AUTOMATICO_MM = np.array(
     [
-        [   -2724.9,  -13635.2,  115236.2],   # V1
-        [   35758.3,  -17506.0,  109380.6],   # V2
-        [   65534.3,  -25372.1,   94108.2],   # V3
-        [   92182.8,  -30813.4,   75105.7],   # V4
-        [  172997.8,   14238.0,   69159.4],   # V5
-        [  197198.1,   94954.6,   60825.7],   # V6
-        [  161547.8,  105196.9,  241565.1],   # LA
-        [  155394.0,  -17667.6, -116896.8],   # LL
-        [-100971.0,  -21972.1, -106951.3],   # RL
-        [-125576.7,  102529.6,  244085.2],   # RA
+    [ -35134.9, -126798.8,  15134.5],   # V1
+    [   3014.6, -127597.5,   8250.0],   # V2
+    [  32633.7, -128578.4,  -8842.3],   # V3
+    [  58428.9, -127826.6, -28772.3],   # V4
+    [ 128876.4,  -80217.4, -24454.9],   # V5
+    [ 161087.3,  -12717.4, -17529.4],   # V6
     ], dtype=np.float64
 )
 
 # Se quiser, substitua esse fallback pelos seus pontos manuais
 LEADS_REAL_MM = np.array(
     [
-        [   4568.4,  -24349.0,   85599.6],   # V1
-        [  57448.4,  -27479.0,   88949.6],   # V2
-        [  91858.4,  -29779.0,   75569.6],   # V3
-        [ 114768.4,  -27529.0,   60219.6],   # V4
-        [ 206298.4,   56161.0,   56519.6],  # V5
-        [ 210978.4,   92251.0,   57799.6],  # V6
-        [ 198358.4,   50491.0,  164249.6],  # LA
-        [ 148358.4,   50491.0, -435750.4],  # LL
-        [ -85661.6,   50491.0, -435750.4],  # RL
-        [-135661.6,   50491.0,  164249.6],  # RA
+    [ -32040., -127200.,   8090.],   # V1
+    [  13200., -127380.,   8950.],   # V2
+    [  43520., -127520.,  -9600.],   # V3
+    [  70590., -122100., -28810.],   # V4
+    [ 158720.,  -21650., -26780.],   # V5
+    [ 167590.,   16840., -23320.],   # V6
     ], dtype=np.float64
 )
 
@@ -71,7 +63,7 @@ class JanelaControle(QWidget):
     def __init__(
         self,
         path_alg="Coração .Alg/Patient_2.alg",
-        path_coracao_movel="Segmentações/Segmentação Original/Corao Abhi.vtp",
+        path_coracao_movel="Segmentações/Segmentação Original/coração Abhi.vtp",
         path_torso="Segmentações/Segmentação Original/torso.vtp",
         # Novos caminhos opcionais:
         path_eletrodos_manual_txt=None,   # .txt (mm) MANUAL
@@ -175,15 +167,9 @@ class JanelaControle(QWidget):
             self.malha_coracao.points = apply_T(self.malha_coracao_original.points, self.T)
             self.malha_torso.points = apply_T(self.malha_torso_original.points, self.T)
 
-            # --- 7) Calcula centro transformado do coração ---
-            R_mat = self.T[:3, :3]
-            t_vec = self.T[:3, 3]
-            centro_original = np.array(self.malha_coracao_original.center)
-            centro_transformado = (R_mat @ centro_original) + t_vec
-
-            # --- 8) Aplica rotação/translação em torno desse centro aos eletrodos (MANUAL e AUTO) ---
-            self.leads_manual_m = (R_mat @ (self.leads_manual_original_m - centro_transformado).T).T + centro_transformado
-            self.leads_auto_m   = (R_mat @ (self.leads_auto_original_m   - centro_transformado).T).T + centro_transformado
+            # --- 7/8) Aplica a MESMA T_4x4 nos eletrodos (MANUAL e AUTO) ---
+            self.leads_manual_m = apply_T(self.leads_manual_original_m, self.T)
+            self.leads_auto_m   = apply_T(self.leads_auto_original_m,   self.T)
 
             # --- 9) Plotagem ---
             self.plotter.add_mesh(
@@ -244,27 +230,32 @@ class JanelaControle(QWidget):
             pasta_out = "Arquivos de Alinhamento Leads"
             os.makedirs(pasta_out, exist_ok=True)
 
-            # --- salva eletrodos em mm ---
-            np.savetxt(
-                os.path.join(pasta_out, "leads_manual_transformados.txt"),
-                self.leads_manual_m * 1000.0,
-                fmt="%.6f",
-                header="Eletrodos REAIS transformados (mm): x y z",
-                comments=""
-            )
-            np.savetxt(
-                os.path.join(pasta_out, "leads_auto_transformados.txt"),
-                self.leads_auto_m * 1000.0,
-                fmt="%.6f",
-                header="Eletrodos AUTOMÁTICOS transformados (mm): x y z",
-                comments=""
-            )
+            # --- eletrodos em mm ---
+            manual_mm = self.leads_manual_m * 1000
+            auto_mm   = self.leads_auto_m * 1000
+
+            def format_array(arr):
+                linhas = []
+                for i, p in enumerate(arr):
+                    linhas.append(f"    [{p[0]: .6f}, {p[1]: .6f}, {p[2]: .6f}],  # V{i+1}")
+                return "\n".join(linhas)
+
+            # --- salva em formato Python (.py) ---
+            with open(os.path.join(pasta_out, "leads_manual_formatado.txt"), "w") as f:
+                f.write("# Eletrodos MANUAIS transformados (mm)\n[\n")
+                f.write(format_array(manual_mm))
+                f.write("\n]\n")
+
+            with open(os.path.join(pasta_out, "leads_auto_formatado.txt"), "w") as f:
+                f.write("# Eletrodos AUTOMÁTICOS transformados (mm)\n[\n")
+                f.write(format_array(auto_mm))
+                f.write("\n]\n")
 
             self.lbl_status.setText(
-                f"Arquivos salvos em '{pasta_out}': coracao_transformado.vtp, "
-                "torso_transformado.vtp, leads_manual_transformados.txt, leads_auto_transformados.txt"
+                f"Arquivos salvos em '{pasta_out}': leads_manual_formatado.py, leads_auto_formatado.py"
             )
             QMessageBox.information(self, "Salvar", f"Arquivos salvos em:\n{pasta_out}")
+
 
         except Exception as e:
             self.lbl_status.setText(f"Erro ao salvar: {e}")
@@ -276,7 +267,7 @@ if __name__ == "__main__":
     app = QApplication(sys.argv)
     janela = JanelaControle(
         path_alg="Coração .Alg/Patient_2.alg",
-        path_coracao_movel="Segmentações/Segmentação Original/Corao Abhi.vtp",
+        path_coracao_movel="Segmentações/Segmentação Original/coração Abhi.vtp",
         path_torso="Segmentações/Segmentação Original/torso.vtp",
         # Preencha estes dois se tiver os arquivos .txt (em mm):
         path_eletrodos_manual_txt=None,    # ex: "leads_man.txt"
